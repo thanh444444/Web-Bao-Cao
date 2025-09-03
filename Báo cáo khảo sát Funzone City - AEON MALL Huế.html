@@ -1,0 +1,336 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo khảo sát Funzone City</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+        }
+        canvas {
+            max-width: 600px;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-6">
+        <h1 class="text-3xl font-bold text-center text-blue-600 mb-8">Báo cáo khảo sát Funzone City - AEON MALL Huế</h1>
+
+        <!-- Biểu đồ tần suất đến TTTM và sử dụng Funzone City -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Tần suất đến TTTM và sử dụng Funzone City</h2>
+            <canvas id="frequencyChart"></canvas>
+        </div>
+
+        <!-- Biểu đồ kênh thông tin -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Kênh thông tin biết đến Funzone City</h2>
+            <canvas id="channelChart"></canvas>
+        </div>
+
+        <!-- Biểu đồ tần suất sử dụng theo độ tuổi -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Tần suất sử dụng theo độ tuổi trẻ em</h2>
+            <canvas id="ageUsageChart"></canvas>
+        </div>
+
+        <!-- Biểu đồ chất lượng phục vụ -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Chất lượng phục vụ của nhân viên</h2>
+            <canvas id="serviceQualityChart"></canvas>
+        </div>
+
+        <!-- Biểu đồ lý do ưu tiên -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+            <h2 class="text-xl font-semibold mb-4">Lý do ưu tiên sử dụng dịch vụ</h2>
+            <canvas id="reasonChart"></canvas>
+        </div>
+
+        <!-- Bảng góp ý -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4">Góp ý cải thiện dịch vụ</h2>
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-blue-600 text-white">
+                        <th class="border p-2">STT</th>
+                        <th class="border p-2">Ý kiến khách hàng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="border p-2">1</td>
+                        <td class="border p-2">Có thêm ghế ngồi thoải mái cho phụ huynh ngồi chơi uống nước trong lúc đợi bé chơi</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">2</td>
+                        <td class="border p-2">Nhân viên care bé còn hơi ít, hình như chỉ khoảng 2-3 bạn nên vẫn hơi không an tâm khi gửi bé, mong gian hàng thêm nhân viên vào ca làm để đảm bảo đủ nhân viên care bé hơn</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">3</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">4</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">5</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">6</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">7</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">8</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">9</td>
+                        <td class="border p-2">Không</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">10</td>
+                        <td class="border p-2">Ân cần và chu đáo</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">11</td>
+                        <td class="border p-2">Nên bỏ qua khâu mua thêm tất chân</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">12</td>
+                        <td class="border p-2">Rất hài lòng sẽ ghé tiếp</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">13</td>
+                        <td class="border p-2">Tốt ok</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">14</td>
+                        <td class="border p-2">Trò chơi còn ít</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">15</td>
+                        <td class="border p-2">Cải thiện đồ chơi ạ</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">16</td>
+                        <td class="border p-2">Đồ chơi ít cần cải thiện</td>
+                    </tr>
+                    <tr>
+                        <td class="border p-2">17</td>
+                        <td class="border p-2">Tuyệt vời</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Biểu đồ tần suất đến TTTM và sử dụng Funzone City
+        const frequencyChart = new Chart(document.getElementById('frequencyChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Thường xuyên', 'Thỉnh thoảng', 'Lần đầu'],
+                datasets: [
+                    {
+                        label: 'Tần suất đến TTTM',
+                        data: [36, 38, 26],
+                        backgroundColor: '#4CAF50',
+                    },
+                    {
+                        label: 'Tần suất sử dụng Funzone City',
+                        data: [25, 31, 44],
+                        backgroundColor: '#2196F3',
+                    }
+                ]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Số lượng người trả lời'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Tần suất'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+
+        // Biểu đồ kênh thông tin
+        const channelChart = new Chart(document.getElementById('channelChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Đi ngang qua', 'Bạn bè/Người thân', 'Facebook', 'Tiktok', 'Không trả lời'],
+                datasets: [{
+                    data: [67, 26, 5, 1, 1],
+                    backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9E9E9E']
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Kênh thông tin biết đến Funzone City'
+                    }
+                }
+            }
+        });
+
+        // Biểu đồ tần suất sử dụng theo độ tuổi
+        const ageUsageChart = new Chart(document.getElementById('ageUsageChart'), {
+            type: 'bar',
+            data: {
+                labels: ['1 - 3 tuổi', '4 - 7 tuổi', 'Trên 7 tuổi'],
+                datasets: [
+                    {
+                        label: 'Thường xuyên',
+                        data: [5, 18, 2],
+                        backgroundColor: '#4CAF50'
+                    },
+                    {
+                        label: 'Thỉnh thoảng',
+                        data: [8, 20, 3],
+                        backgroundColor: '#2196F3'
+                    },
+                    {
+                        label: 'Lần đầu',
+                        data: [7, 26, 8],
+                        backgroundColor: '#FFC107'
+                    }
+                ]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Số lượng người trả lời'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Nhóm tuổi trẻ em'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+
+        // Biểu đồ chất lượng phục vụ
+        const serviceQualityChart = new Chart(document.getElementById('serviceQualityChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Rất tốt', 'Tốt', 'Trung bình', 'Không trả lời'],
+                datasets: [{
+                    data: [39, 56, 4, 1],
+                    backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#9E9E9E']
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Chất lượng phục vụ của nhân viên'
+                    }
+                }
+            }
+        });
+
+        // Biểu đồ lý do ưu tiên
+        const reasonChart = new Chart(document.getElementById('reasonChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Nhân viên hỗ trợ nhiệt tình', 'Giá vé hợp lý', 'Chương trình hoạt náo đa dạng', 'Nhiều quà tặng', 'Không trả lời'],
+                datasets: [{
+                    data: [47, 41, 10, 2, 1],
+                    backgroundColor: ['#4CAF50', '#2196F3', '#FFCE56', '#FF6384', '#9E9E9E']
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Lý do ưu tiên sử dụng dịch vụ'
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
